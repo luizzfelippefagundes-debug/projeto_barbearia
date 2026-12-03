@@ -1,6 +1,7 @@
 import { SectionHeading, EmptyState } from '../../../../components/ui'
 import { BarbeiroCard } from '../../../../components/barbeiros/BarbeiroCard'
 import { NovoBarbeiroButton } from '../../../../components/barbeiros/NovoBarbeiroButton'
+import { MesComissaoSeletor } from '../../../../components/barbeiros/MesComissaoSeletor'
 import { assertAdmin } from '../../../../lib/adminAuth'
 import { getBarbeiros } from '../../../../db/queries/barbeiros'
 import { getAgendamentosDoMes } from '../../../../db/queries/agendamentos'
@@ -16,9 +17,15 @@ import {
 } from '../../../../lib/derive'
 import { getHojeISO, mesReferenciaDeData } from '../../../../lib/dateUtils'
 
-export default async function BarbeirosPage() {
+export default async function BarbeirosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string }>
+}) {
   const dono = await assertAdmin()
-  const mesReferencia = mesReferenciaDeData(getHojeISO())
+  const { mes } = await searchParams
+  const mesAtual = mesReferenciaDeData(getHojeISO())
+  const mesReferencia = mes && /^\d{4}-\d{2}$/.test(mes) && mes <= mesAtual ? mes : mesAtual
 
   const [barbeiros, agendamentos, servicos, payouts, vendas, assinaturas, planos, clientes] = await Promise.all([
     getBarbeiros(dono.barbeariaId),
@@ -34,6 +41,10 @@ export default async function BarbeirosPage() {
   return (
     <div>
       <SectionHeading action={<NovoBarbeiroButton />}>Barbeiros e comissão</SectionHeading>
+
+      <div className="mb-4">
+        <MesComissaoSeletor mesReferencia={mesReferencia} basePath="/admin/barbeiros" />
+      </div>
 
       {barbeiros.length === 0 ? (
         <EmptyState

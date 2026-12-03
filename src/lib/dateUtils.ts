@@ -104,6 +104,19 @@ export function mesReferenciaDeData(dataISO: string): string {
   return dataISO.slice(0, 7)
 }
 
+/** Soma (ou subtrai) meses a um "YYYY-MM" — pra navegar entre meses de
+ * comissão sem virar ano errado nas pontas (janeiro - 1, dezembro + 1). */
+export function addMesesReferencia(mesReferencia: string, delta: number): string {
+  const [ano, mes] = mesReferencia.split('-').map(Number)
+  const date = new Date(ano, mes - 1 + delta, 1)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
+export function formatMesReferencia(mesReferencia: string): string {
+  const [ano, mes] = mesReferencia.split('-').map(Number)
+  return `${MESES[mes - 1]} de ${ano}`
+}
+
 /** "seg 03" — pro seletor de dia do cliente, um por linha, sem depender de
  * ninguém entender que setinhas servem pra trocar de data. */
 export function formatDiaCurto(dataISO: string): string {

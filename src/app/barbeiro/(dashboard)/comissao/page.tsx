@@ -1,5 +1,6 @@
 import { Card, EmptyState, SectionHeading } from '../../../../components/ui'
 import { PayoutStatusPill } from '../../../../components/barbeiros/PayoutStatusPill'
+import { MesComissaoSeletor } from '../../../../components/barbeiros/MesComissaoSeletor'
 import { ProgressoClientesPlano } from '../../../../components/barbeiro-self/ProgressoClientesPlano'
 import { ClientesPlanoSemVisitaCard } from '../../../../components/barbeiro-self/ClientesPlanoSemVisitaCard'
 import { HistoricoRecenteBarbeiro } from '../../../../components/barbeiro-self/HistoricoRecenteBarbeiro'
@@ -29,7 +30,11 @@ import {
 import { formatBRL } from '../../../../lib/format'
 import { getHojeISO, mesReferenciaDeData } from '../../../../lib/dateUtils'
 
-export default async function MinhaComissaoPage() {
+export default async function MinhaComissaoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ mes?: string }>
+}) {
   const barbeiroRow = await requireBarbeiroAccess()
   const barbeiro = toAppBarbeiro(barbeiroRow)
 
@@ -45,7 +50,9 @@ export default async function MinhaComissaoPage() {
     )
   }
 
-  const mesReferencia = mesReferenciaDeData(getHojeISO())
+  const { mes } = await searchParams
+  const mesAtual = mesReferenciaDeData(getHojeISO())
+  const mesReferencia = mes && /^\d{4}-\d{2}$/.test(mes) && mes <= mesAtual ? mes : mesAtual
 
   const [agendamentos, servicos, payouts, vendas, assinaturas, planos, clientes, barbeiros, historicoRepasse] =
     await Promise.all([
@@ -110,6 +117,9 @@ export default async function MinhaComissaoPage() {
   return (
     <div>
       <SectionHeading>Minha comissão</SectionHeading>
+      <div className="mb-4">
+        <MesComissaoSeletor mesReferencia={mesReferencia} basePath="/barbeiro/comissao" />
+      </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="p-4">
           <p className="text-xs text-text-secondary">Comissão</p>
@@ -119,7 +129,7 @@ export default async function MinhaComissaoPage() {
           </p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-text-secondary">Cortes este mês</p>
+          <p className="text-xs text-text-secondary">Cortes no mês</p>
           <p className="mono-value mt-1 text-2xl text-text-primary">{cortes}</p>
         </Card>
         <Card className="p-4">

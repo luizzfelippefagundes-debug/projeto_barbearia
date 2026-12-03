@@ -26,7 +26,7 @@ export function BarbeiroCard({ barbeiro, payout, cortes, valorAReceber, mesRefer
           <BarbeiroAvatarUpload barbeiroId={barbeiro.id} nome={barbeiro.nome} avatarUrl={barbeiro.avatarUrl} />
           <div>
             <h3 className="text-base text-text-primary">{barbeiro.nome}</h3>
-            <p className="text-xs text-text-secondary">{cortes} cortes este mês</p>
+            <p className="text-xs text-text-secondary">{cortes} cortes no mês</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
