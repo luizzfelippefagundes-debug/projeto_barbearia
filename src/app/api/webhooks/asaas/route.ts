@@ -13,6 +13,8 @@ import {
   mapStatusPagamentoAsaas,
   vincularCartaoNaAssinatura,
 } from '../../../../lib/asaas'
+import { enfileirarAvisoCobranca } from '../../../../lib/avisoCobranca'
+import { bloqueiaAtraso } from '../../../../lib/cobranca'
 
 interface AsaasWebhookPayload {
   id: string
@@ -87,6 +89,7 @@ export async function POST(req: Request) {
       clienteId: assinaturas.clienteId,
       planoId: assinaturas.planoId,
       cartaoRemoteIp: assinaturas.cartaoRemoteIp,
+      status: assinaturas.status,
     })
     .from(assinaturas)
     .where(eq(assinaturas.asaasSubscriptionId, subscriptionId))
@@ -103,14 +106,26 @@ export async function POST(req: Request) {
     : undefined
   const proximaCobranca = pendenteMaisProxima ?? assinaturaAsaas?.nextDueDate
 
+  // Fatura vencida de quem nunca pagou (ou já cancelou) não vira "atrasado".
+  const manterStatus =
+    statusEvento === 'atrasado' && !!assinaturaLocal && bloqueiaAtraso(assinaturaLocal.status)
+
   await db
     .update(assinaturas)
     .set({
-      ...(statusFinal ? { status: statusFinal } : {}),
+      ...(statusFinal && !manterStatus ? { status: statusFinal } : {}),
       ...(cartaoRecusado !== undefined ? { cartaoRecusado } : {}),
       ...(proximaCobranca ? { proximaCobranca } : {}),
     })
     .where(eq(assinaturas.asaasSubscriptionId, subscriptionId))
+
+  // Venceu agora (o Asaas avisa no dia seguinte) → manda a cobrança pro
+  // cliente. Falha aqui não pode derrubar o resto do webhook.
+  if (payload.event === 'PAYMENT_OVERDUE' && assinaturaLocal && !manterStatus) {
+    await enfileirarAvisoCobranca(assinaturaLocal.id).catch((err) => {
+      console.error('[webhook] erro ao enfileirar aviso de cobrança', assinaturaLocal.id, err)
+    })
+  }
 
   // Pagamento confirmado → cancela assinaturas antigas do mesmo cliente
   // (troca de plano: nova só é criada, antiga só cancela aqui quando pago).

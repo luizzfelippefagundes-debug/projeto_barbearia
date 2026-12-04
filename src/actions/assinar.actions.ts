@@ -29,6 +29,7 @@ import {
 import { currentUser } from '@clerk/nextjs/server'
 import { getHojeISO } from '../lib/dateUtils'
 import { capturarIpCliente } from '../lib/ipCliente'
+import { bloqueiaAtraso } from '../lib/cobranca'
 
 function apenasDigitos(valor: string): string {
   return valor.replace(/\D/g, '')
@@ -179,7 +180,8 @@ export async function verificarPagamentoAssinatura(assinaturaId: string): Promis
 
   const pagamento = await buscarStatusPagamento(paymentId)
   const novoStatus = mapStatusPagamentoAsaas(pagamento.status)
-  if (!novoStatus) return assinatura.status
+  // Primeira fatura vencida sem pagamento: continua "aguardando".
+  if (!novoStatus || (novoStatus === 'atrasado' && bloqueiaAtraso(assinatura.status))) return assinatura.status
 
   await getDb().update(assinaturas).set({ status: novoStatus }).where(eq(assinaturas.id, assinaturaId))
   revalidatePath('/cliente/perfil')

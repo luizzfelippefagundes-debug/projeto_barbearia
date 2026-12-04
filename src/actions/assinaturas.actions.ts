@@ -6,6 +6,7 @@ import { getDb } from '../db'
 import { assinaturas, clientes, planosAssinatura, planoServicosInclusos } from '../db/schema'
 import { assertAdmin } from '../lib/adminAuth'
 import { getHojeISO } from '../lib/dateUtils'
+import { enfileirarAvisoCobranca } from '../lib/avisoCobranca'
 import { cancelarAssinaturaComAsaas } from '../lib/asaasCancelamento'
 import {
   atualizarValorAssinaturaAsaas,
@@ -46,12 +47,26 @@ export async function cancelarAssinatura(assinaturaId: string): Promise<Resultad
   return {}
 }
 
+const ERROS_DE_AVISO = {
+  desligado: 'O envio de avisos está desligado até o WhatsApp ser reconectado.',
+  sem_telefone: 'Cliente sem telefone válido no cadastro.',
+  recente: 'Esse cliente já recebeu uma cobrança nas últimas 24 horas.',
+  nao_encontrada: 'Assinatura não encontrada.',
+} as const
+
 export async function reenviarCobranca(assinaturaId: string): Promise<Resultado> {
   const dono = await assertAdmin()
-  await getDb()
-    .update(assinaturas)
-    .set({ ultimoReenvioEm: new Date(), cartaoRecusado: false })
+  const [assinatura] = await getDb()
+    .select({ id: assinaturas.id })
+    .from(assinaturas)
     .where(and(eq(assinaturas.id, assinaturaId), eq(assinaturas.barbeariaId, dono.barbeariaId)))
+    .limit(1)
+  if (!assinatura) return { error: ERROS_DE_AVISO.nao_encontrada }
+
+  const resultado = await enfileirarAvisoCobranca(assinaturaId)
+  if (resultado !== 'enfileirado') return { error: ERROS_DE_AVISO[resultado] }
+
+  await getDb().update(assinaturas).set({ cartaoRecusado: false }).where(eq(assinaturas.id, assinaturaId))
   revalidatePath('/admin/assinaturas')
   return {}
 }

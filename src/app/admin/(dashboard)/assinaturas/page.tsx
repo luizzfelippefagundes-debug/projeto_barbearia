@@ -1,12 +1,13 @@
 import { Card, EmptyState, SectionHeading } from '../../../../components/ui'
 import { MetricCardsRow } from '../../../../components/assinaturas/MetricCardsRow'
-import { DeclinedCardAlert } from '../../../../components/assinaturas/DeclinedCardAlert'
+import { CobrancasEmAberto } from '../../../../components/assinaturas/CobrancasEmAberto'
 import { RecorrenciaCartaoSection } from '../../../../components/assinaturas/RecorrenciaCartaoSection'
 import { SubscriberList } from '../../../../components/assinaturas/SubscriberList'
 import { PlanoFormModal } from '../../../../components/assinaturas/PlanoFormModal'
 import { PlanoRowActions } from '../../../../components/assinaturas/PlanoRowActions'
 import { PlanoResumoRow } from '../../../../components/servicos/PlanoResumoRow'
 import { assertAdmin } from '../../../../lib/adminAuth'
+import { avisosLigadosPara } from '../../../../lib/avisoCobranca'
 import { getAssinaturas, getPlanosAssinatura } from '../../../../db/queries/assinaturas'
 import { getClientesResumo } from '../../../../db/queries/clientes'
 import { getServicos } from '../../../../db/queries/servicos'
@@ -46,7 +47,12 @@ export default async function AssinaturasPage() {
 
       <div>
         <SectionHeading>Clientes</SectionHeading>
-        <DeclinedCardAlert assinaturas={assinaturas} clientes={clientes} />
+        <CobrancasEmAberto
+          assinaturas={assinaturas}
+          clientes={clientes}
+          planos={planos}
+          avisosLigados={avisosLigadosPara(dono.barbeariaId)}
+        />
         <div className="mt-3">
           <RecorrenciaCartaoSection clientes={clientes} />
         </div>
