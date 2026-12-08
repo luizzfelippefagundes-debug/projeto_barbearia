@@ -11,6 +11,7 @@ function toAppProduto(row: typeof produtos.$inferSelect): Produto {
     estoque: row.estoque,
     estoqueMinimo: row.estoqueMinimo,
     categoria: row.categoria,
+    geraComissao: row.geraComissao,
   }
 }
 

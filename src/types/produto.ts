@@ -5,4 +5,5 @@ export interface Produto {
   estoque: number
   estoqueMinimo: number
   categoria: string
+  geraComissao: boolean
 }

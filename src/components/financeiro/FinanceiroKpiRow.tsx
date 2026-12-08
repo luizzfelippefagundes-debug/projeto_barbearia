@@ -1,4 +1,4 @@
-import type { Agendamento, Assinatura, Barbeiro, Cliente, PlanoAssinatura, Servico, Venda } from '../../types'
+import type { Agendamento, Assinatura, Barbeiro, Cliente, PlanoAssinatura, Produto, Servico, Venda } from '../../types'
 import { Card } from '../../components/ui'
 import {
   getAssinantesEmDia,
@@ -6,7 +6,7 @@ import {
   getFrequenciaRetornoDias,
   getMRR,
   getTicketMedio,
-  getVendasDoBarbeiroNoMes,
+  getVendasComissionaveisDoBarbeiroNoMes,
 } from '../../lib/derive'
 import { formatBRL } from '../../lib/format'
 
@@ -14,6 +14,7 @@ interface FinanceiroKpiRowProps {
   agendamentos: Agendamento[]
   servicos: Servico[]
   vendas: Venda[]
+  produtos: Produto[]
   barbeiros: Barbeiro[]
   assinaturas: Assinatura[]
   planos: PlanoAssinatura[]
@@ -25,6 +26,7 @@ export function FinanceiroKpiRow({
   agendamentos,
   servicos,
   vendas,
+  produtos,
   barbeiros,
   assinaturas,
   planos,
@@ -39,7 +41,7 @@ export function FinanceiroKpiRow({
   const totalComissoes = barbeiros
     .filter((b) => b.papel !== 'dono')
     .reduce((total, barbeiro) => {
-      const totalVendas = getVendasDoBarbeiroNoMes(vendas, barbeiro.id, mesReferencia)
+      const totalVendas = getVendasComissionaveisDoBarbeiroNoMes(vendas, produtos, barbeiro.id, mesReferencia)
       return (
         total +
         getComissaoTotalBarbeiro(

@@ -1,7 +1,7 @@
 'use client'
 
 import { useReducer } from 'react'
-import type { Agendamento, Assinatura, Barbeiro, Cliente, PlanoAssinatura, Servico } from '../../types'
+import type { Agendamento, Assinatura, Barbeiro, Cliente, PlanoAssinatura, Produto, Servico } from '../../types'
 import { StepServico } from './StepServico'
 import { StepBarbeiro } from './StepBarbeiro'
 import { StepHorario } from './StepHorario'
@@ -46,6 +46,7 @@ interface BookingFlowClientProps {
   cliente: Cliente
   assinatura?: Assinatura
   plano?: PlanoAssinatura
+  produtosDisponiveis?: Produto[]
 }
 
 export function BookingFlowClient({
@@ -56,6 +57,7 @@ export function BookingFlowClient({
   cliente,
   assinatura,
   plano,
+  produtosDisponiveis = [],
 }: BookingFlowClientProps) {
   const [state, dispatch] = useReducer(reducer, { step: 1, servicoIds: [] })
   const assinanteAtivo = assinatura?.status === 'em_dia'
@@ -123,6 +125,7 @@ export function BookingFlowClient({
           assinatura={assinatura}
           plano={plano}
           servicos={servicos}
+          produtosDisponiveis={produtosDisponiveis}
         />
       )}
     </div>

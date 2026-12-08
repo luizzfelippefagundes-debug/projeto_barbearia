@@ -2,18 +2,19 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { CalendarPlus, ChevronLeft, CreditCard, Home, User } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, CreditCard, Home, ShoppingBag, User } from 'lucide-react'
 import { UserButton } from '@clerk/nextjs'
 import { LogoMark } from '../ui/LogoMark'
 import { SairButton } from '../auth/SairButton'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { cn } from '../../lib/cn'
 
-const ROTAS_PRINCIPAIS = ['/cliente', '/cliente/agendar', '/cliente/assinar', '/cliente/perfil']
+const ROTAS_PRINCIPAIS = ['/cliente', '/cliente/agendar', '/cliente/produtos', '/cliente/assinar', '/cliente/perfil']
 
 const NAV_ITEMS = [
   { href: '/cliente', label: 'Início', icon: Home },
   { href: '/cliente/agendar', label: 'Agendar', icon: CalendarPlus },
+  { href: '/cliente/produtos', label: 'Produtos', icon: ShoppingBag },
   { href: '/cliente/assinar', label: 'Assinar', icon: CreditCard },
   { href: '/cliente/perfil', label: 'Perfil', icon: User },
 ]

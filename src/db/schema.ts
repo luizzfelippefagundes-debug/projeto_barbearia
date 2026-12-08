@@ -48,6 +48,8 @@ export const avaliacaoEnum = pgEnum('avaliacao', ['up', 'down'])
 
 export const papelBarbeiroEnum = pgEnum('papel_barbeiro', ['dono', 'barbeiro'])
 
+export const statusEntregaEnum = pgEnum('status_entrega', ['pendente', 'entregue'])
+
 const money = (col: string) => numeric(col, { precision: 10, scale: 2, mode: 'number' })
 
 /** Uma barbearia = um cliente do SaaS. Toda tabela abaixo que pertence "à
@@ -101,6 +103,9 @@ export const produtos = pgTable('produtos', {
   estoque: integer('estoque').notNull().default(0),
   estoqueMinimo: integer('estoque_minimo').notNull().default(0),
   categoria: text('categoria').notNull(),
+  /** Se true, a venda desse produto entra na comissão de 10% do barbeiro.
+   * Produtos de exceção (ex: bálsamo e gel de barbear) ficam com false. */
+  geraComissao: boolean('gera_comissao').notNull().default(true),
   ativo: boolean('ativo').notNull().default(true),
   criadoEm: timestamp('criado_em').notNull().defaultNow(),
 })
@@ -314,13 +319,15 @@ export const vendas = pgTable('vendas', {
   produtoId: uuid('produto_id')
     .notNull()
     .references(() => produtos.id, { onDelete: 'restrict' }),
-  barbeiroId: uuid('barbeiro_id')
-    .notNull()
-    .references(() => barbeiros.id, { onDelete: 'cascade' }),
+  barbeiroId: uuid('barbeiro_id').references(() => barbeiros.id, { onDelete: 'set null' }),
   clienteId: uuid('cliente_id').references(() => clientes.id, { onDelete: 'set null' }),
   quantidade: integer('quantidade').notNull(),
   data: date('data').notNull(),
   valorTotal: money('valor_total').notNull(),
+  /** 'entregue' para vendas presenciais no balcão; 'pendente' para pedidos
+   * feitos pelo cliente no site aguardando retirada na barbearia. */
+  statusEntrega: statusEntregaEnum('status_entrega').notNull().default('entregue'),
+  criadoEm: timestamp('criado_em').notNull().defaultNow(),
 })
 
 /** Uma linha por barbearia — hoje só guarda a meta de faturamento mensal

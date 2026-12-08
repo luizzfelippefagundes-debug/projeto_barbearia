@@ -12,6 +12,7 @@ export function NovoProdutoButton() {
   const [estoque, setEstoque] = useState(0)
   const [estoqueMinimo, setEstoqueMinimo] = useState(5)
   const [categoria, setCategoria] = useState('')
+  const [geraComissao, setGeraComissao] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
 
@@ -23,7 +24,7 @@ export function NovoProdutoButton() {
     setSalvando(true)
     setErro(null)
     try {
-      const resultado = await criarProduto(nome, preco, estoque, estoqueMinimo, categoria)
+      const resultado = await criarProduto(nome, preco, estoque, estoqueMinimo, categoria, geraComissao)
       if ('error' in resultado) {
         setErro(resultado.error)
         return
@@ -33,6 +34,7 @@ export function NovoProdutoButton() {
       setEstoque(0)
       setEstoqueMinimo(5)
       setCategoria('')
+      setGeraComissao(true)
       setOpen(false)
     } catch {
       setErro('Não foi possível salvar. Tente de novo.')
@@ -81,6 +83,15 @@ export function NovoProdutoButton() {
               onChange={(e) => setEstoqueMinimo(Number(e.target.value))}
             />
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-text-primary">
+            <input
+              type="checkbox"
+              checked={geraComissao}
+              onChange={(e) => setGeraComissao(e.target.checked)}
+              className="h-4 w-4 accent-brass"
+            />
+            Entra na comissão dos barbeiros (10%)
+          </label>
           {erro && <p className="text-xs text-status-red">{erro}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setOpen(false)}>

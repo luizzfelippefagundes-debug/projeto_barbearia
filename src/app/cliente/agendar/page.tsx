@@ -5,6 +5,7 @@ import { AvisoReajusteBanner } from '../../../components/ui/AvisoReajusteBanner'
 import { requireClienteAtual } from '../../../lib/clienteAuth'
 import { getBarbeiros } from '../../../db/queries/barbeiros'
 import { getServicosAtivos } from '../../../db/queries/servicos'
+import { getProdutosAtivos } from '../../../db/queries/produtos'
 import { getGradeAgendaDoDia } from '../../../db/queries/agendamentos'
 import { escolherAssinaturaPrincipal, getAssinaturas, getPlanosAssinatura } from '../../../db/queries/assinaturas'
 import { addDays, getHojeISO, TIME_SLOTS } from '../../../lib/dateUtils'
@@ -34,12 +35,15 @@ export default async function AgendarPage({
   const dataSolicitada = data || hojeISO
   const dataISO = dataSolicitada < hojeISO || dataSolicitada > maxData ? hojeISO : dataSolicitada
 
-  const [barbeiros, servicos, assinaturas, planos] = await Promise.all([
+  const [barbeiros, servicos, produtos, assinaturas, planos] = await Promise.all([
     getBarbeiros(cliente.barbeariaId),
     getServicosAtivos(cliente.barbeariaId),
+    getProdutosAtivos(cliente.barbeariaId),
     getAssinaturas(cliente.barbeariaId),
     getPlanosAssinatura(cliente.barbeariaId),
   ])
+
+  const produtosDisponiveis = produtos.filter((p) => p.estoque > 0 && p.precoVenda > 0)
 
   const barbeirosAtivos = barbeiros.filter((b) => b.ativo)
   const grade = await getGradeAgendaDoDia(dataISO, barbeirosAtivos.map((b) => b.id), TIME_SLOTS, cliente.barbeariaId)
@@ -59,6 +63,7 @@ export default async function AgendarPage({
         cliente={cliente}
         assinatura={assinatura}
         plano={plano}
+        produtosDisponiveis={produtosDisponiveis}
       />
     </div>
   )

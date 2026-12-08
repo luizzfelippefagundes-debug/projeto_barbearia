@@ -12,6 +12,7 @@ import { getMetaFaturamentoMensal } from '../../../../db/queries/configuracoes'
 import { getAgendamentosDoMes, getAgendamentosDoDia } from '../../../../db/queries/agendamentos'
 import { getServicosAtivos } from '../../../../db/queries/servicos'
 import { getVendas } from '../../../../db/queries/vendas'
+import { getProdutosAtivos } from '../../../../db/queries/produtos'
 import { getAssinaturas, getPlanosAssinatura } from '../../../../db/queries/assinaturas'
 import { getClientesComHistorico, getClientesResumo } from '../../../../db/queries/clientes'
 import { getFechamentoCaixaSalvo } from '../../../../db/queries/fechamentoCaixa'
@@ -37,6 +38,7 @@ export default async function FinanceiroPage() {
     agendamentosMesInicioSemana,
     servicos,
     vendas,
+    produtos,
     assinaturas,
     planos,
     clientes,
@@ -52,6 +54,7 @@ export default async function FinanceiroPage() {
       : getAgendamentosDoMes(mesReferenciaInicioSemana, dono.barbeariaId),
     getServicosAtivos(dono.barbeariaId),
     getVendas(dono.barbeariaId),
+    getProdutosAtivos(dono.barbeariaId),
     getAssinaturas(dono.barbeariaId),
     getPlanosAssinatura(dono.barbeariaId),
     getClientesComHistorico(dono.barbeariaId),
@@ -110,6 +113,7 @@ export default async function FinanceiroPage() {
           agendamentos={agendamentos}
           servicos={servicos}
           vendas={vendas}
+          produtos={produtos}
           barbeiros={barbeiros}
           assinaturas={assinaturas}
           planos={planos}

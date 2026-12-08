@@ -1,9 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { and, eq, gte, sql } from 'drizzle-orm'
 import { getDb } from '../db'
-import { agendamentos, assinaturas, haircutRecords } from '../db/schema'
+import { agendamentos, assinaturas, haircutRecords, produtos, vendas } from '../db/schema'
 import { getClienteAtualOuFalhar } from '../lib/clienteAuth'
 import { cancelarAssinaturaComAsaas } from '../lib/asaasCancelamento'
 import { criarAgendamentoComServicos } from '../lib/agendaBooking'
@@ -22,11 +22,95 @@ type Resultado = { error?: string }
  * pode ser chamada direto, sem passar pela tela). */
 const JANELA_DIAS_AGENDAMENTO = 6
 
+export interface ItemProdutoPedido {
+  produtoId: string
+  quantidade: number
+}
+
+async function registrarPedidoProdutos(params: {
+  barbeariaId: string
+  clienteId: string
+  barbeiroId?: string
+  itens: ItemProdutoPedido[]
+}): Promise<{ error?: string }> {
+  const validos = params.itens.filter((i) => i.quantidade > 0)
+  if (validos.length === 0) return { error: 'Escolha pelo menos um produto.' }
+
+  const db = getDb()
+  const hojeISO = getHojeISO()
+
+  for (const item of validos) {
+    const qtd = Math.round(item.quantidade)
+    const [produto] = await db
+      .select()
+      .from(produtos)
+      .where(
+        and(
+          eq(produtos.id, item.produtoId),
+          eq(produtos.barbeariaId, params.barbeariaId),
+          eq(produtos.ativo, true),
+        ),
+      )
+      .limit(1)
+
+    if (!produto) return { error: 'Um dos produtos escolhidos não está mais disponível.' }
+    if (produto.precoVenda <= 0) return { error: `"${produto.nome}" ainda não está disponível para venda.` }
+    if (produto.estoque < qtd) return { error: `Estoque insuficiente para "${produto.nome}".` }
+
+    const atualizado = await db
+      .update(produtos)
+      .set({ estoque: sql`${produtos.estoque} - ${qtd}` })
+      .where(and(eq(produtos.id, produto.id), gte(produtos.estoque, qtd)))
+      .returning({ id: produtos.id })
+
+    if (atualizado.length === 0) {
+      return { error: `Estoque insuficiente para "${produto.nome}".` }
+    }
+
+    await db.insert(vendas).values({
+      barbeariaId: params.barbeariaId,
+      produtoId: produto.id,
+      barbeiroId: params.barbeiroId ?? null,
+      clienteId: params.clienteId,
+      quantidade: qtd,
+      data: hojeISO,
+      valorTotal: produto.precoVenda * qtd,
+      statusEntrega: 'pendente',
+    })
+  }
+
+  return {}
+}
+
+export async function comprarProdutosComoCliente(
+  itens: ItemProdutoPedido[],
+  barbeiroId?: string,
+): Promise<Resultado> {
+  const cliente = await getClienteAtualOuFalhar()
+
+  const res = await registrarPedidoProdutos({
+    barbeariaId: cliente.barbeariaId,
+    clienteId: cliente.id,
+    barbeiroId,
+    itens,
+  })
+  if (res.error) return res
+
+  revalidatePath('/cliente/produtos')
+  revalidatePath('/cliente/agendar')
+  revalidatePath('/admin/produtos')
+  revalidatePath('/admin/financeiro')
+  revalidatePath('/admin/barbeiros')
+  revalidatePath('/barbeiro/comissao')
+  return {}
+}
+
 export async function agendarComoCliente(
   hora: string,
   barbeiroId: string,
   servicoIds: string[],
   data: string,
+  produtosExtras?: ItemProdutoPedido[],
 ): Promise<Resultado> {
   const cliente = await getClienteAtualOuFalhar()
 
@@ -50,6 +134,27 @@ export async function agendarComoCliente(
     })
   } catch (err) {
     return { error: err instanceof Error ? err.message : 'Não foi possível agendar.' }
+  }
+
+  if (produtosExtras && produtosExtras.some((i) => i.quantidade > 0)) {
+    const resProdutos = await registrarPedidoProdutos({
+      barbeariaId: cliente.barbeariaId,
+      clienteId: cliente.id,
+      barbeiroId,
+      itens: produtosExtras,
+    })
+    if (resProdutos.error) {
+      revalidatePath('/cliente/agendar')
+      revalidatePath('/cliente/perfil')
+      revalidatePath('/admin/agenda')
+      revalidatePath('/barbeiro/agenda')
+      return { error: `Agendamento confirmado, mas houve um problema nos produtos: ${resProdutos.error}` }
+    }
+    revalidatePath('/cliente/produtos')
+    revalidatePath('/admin/produtos')
+    revalidatePath('/admin/financeiro')
+    revalidatePath('/admin/barbeiros')
+    revalidatePath('/barbeiro/comissao')
   }
 
   revalidatePath('/cliente/agendar')

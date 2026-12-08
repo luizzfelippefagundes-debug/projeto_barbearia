@@ -60,6 +60,7 @@ export async function criarProduto(
   estoque: number,
   estoqueMinimo: number,
   categoria: string,
+  geraComissao = true,
 ): Promise<{ error: string } | (typeof produtos.$inferSelect)> {
   const dono = await assertAdmin()
   if (!nome.trim()) return { error: 'Nome é obrigatório' }
@@ -73,9 +74,89 @@ export async function criarProduto(
       estoque: Math.max(0, Math.round(estoque)),
       estoqueMinimo: Math.max(0, Math.round(estoqueMinimo)),
       categoria: categoria.trim() || 'Geral',
+      geraComissao,
     })
     .returning()
 
   revalidatePath('/admin/produtos')
+  revalidatePath('/cliente/produtos')
+  revalidatePath('/cliente/agendar')
   return rows[0]
+}
+
+export async function editarProduto(
+  produtoId: string,
+  dados: {
+    nome: string
+    precoVenda: number
+    estoque: number
+    estoqueMinimo: number
+    categoria: string
+    geraComissao: boolean
+  },
+): Promise<{ error?: string }> {
+  const dono = await assertAdmin()
+  if (!dados.nome.trim()) return { error: 'Nome é obrigatório' }
+  if (Number.isNaN(dados.precoVenda) || dados.precoVenda < 0) return { error: 'Preço inválido' }
+
+  await getDb()
+    .update(produtos)
+    .set({
+      nome: dados.nome.trim(),
+      precoVenda: dados.precoVenda,
+      estoque: Math.max(0, Math.round(dados.estoque)),
+      estoqueMinimo: Math.max(0, Math.round(dados.estoqueMinimo)),
+      categoria: dados.categoria.trim() || 'Geral',
+      geraComissao: dados.geraComissao,
+    })
+    .where(and(eq(produtos.id, produtoId), eq(produtos.barbeariaId, dono.barbeariaId)))
+
+  revalidatePath('/admin/produtos')
+  revalidatePath('/admin/barbeiros')
+  revalidatePath('/admin/financeiro')
+  revalidatePath('/barbeiro/produtos')
+  revalidatePath('/barbeiro/comissao')
+  revalidatePath('/cliente/produtos')
+  revalidatePath('/cliente/agendar')
+  return {}
+}
+
+export async function marcarEntregaConcluida(vendaId: string): Promise<{ error?: string }> {
+  const dono = await assertAdmin()
+
+  await getDb()
+    .update(vendas)
+    .set({ statusEntrega: 'entregue' })
+    .where(and(eq(vendas.id, vendaId), eq(vendas.barbeariaId, dono.barbeariaId)))
+
+  revalidatePath('/admin/produtos')
+  return {}
+}
+
+export async function cancelarPedidoProduto(vendaId: string): Promise<{ error?: string }> {
+  const dono = await assertAdmin()
+  const db = getDb()
+
+  const [venda] = await db
+    .select()
+    .from(vendas)
+    .where(and(eq(vendas.id, vendaId), eq(vendas.barbeariaId, dono.barbeariaId)))
+    .limit(1)
+
+  if (!venda) return { error: 'Pedido não encontrado' }
+
+  await db.delete(vendas).where(and(eq(vendas.id, vendaId), eq(vendas.barbeariaId, dono.barbeariaId)))
+
+  await db
+    .update(produtos)
+    .set({ estoque: sql`${produtos.estoque} + ${venda.quantidade}` })
+    .where(and(eq(produtos.id, venda.produtoId), eq(produtos.barbeariaId, dono.barbeariaId)))
+
+  revalidatePath('/admin/produtos')
+  revalidatePath('/admin/financeiro')
+  revalidatePath('/admin/barbeiros')
+  revalidatePath('/barbeiro/comissao')
+  revalidatePath('/cliente/produtos')
+  revalidatePath('/cliente/agendar')
+  return {}
 }

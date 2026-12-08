@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { CalendarPlus, CreditCard, Home, User } from 'lucide-react'
+import { CalendarPlus, CreditCard, Home, ShoppingBag, User } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
 const ITEMS = [
   { href: '/cliente', label: 'Início', icon: Home },
   { href: '/cliente/agendar', label: 'Agendar', icon: CalendarPlus },
+  { href: '/cliente/produtos', label: 'Produtos', icon: ShoppingBag },
   { href: '/cliente/assinar', label: 'Assinar', icon: CreditCard },
   { href: '/cliente/perfil', label: 'Perfil', icon: User },
 ]

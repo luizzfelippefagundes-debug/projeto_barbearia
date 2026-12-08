@@ -8,12 +8,13 @@ import { getAgendamentosDoMes } from '../../../../db/queries/agendamentos'
 import { getServicosAtivos } from '../../../../db/queries/servicos'
 import { getPayoutsDoMes } from '../../../../db/queries/payouts'
 import { getVendas } from '../../../../db/queries/vendas'
+import { getProdutosAtivos } from '../../../../db/queries/produtos'
 import { getAssinaturas, getPlanosAssinatura } from '../../../../db/queries/assinaturas'
 import { getClientesComHistorico } from '../../../../db/queries/clientes'
 import {
   getComissaoTotalBarbeiro,
   getCortesNoMesPorBarbeiro,
-  getVendasDoBarbeiroNoMes,
+  getVendasComissionaveisDoBarbeiroNoMes,
 } from '../../../../lib/derive'
 import { getHojeISO, mesReferenciaDeData } from '../../../../lib/dateUtils'
 
@@ -27,12 +28,13 @@ export default async function BarbeirosPage({
   const mesAtual = mesReferenciaDeData(getHojeISO())
   const mesReferencia = mes && /^\d{4}-\d{2}$/.test(mes) && mes <= mesAtual ? mes : mesAtual
 
-  const [barbeiros, agendamentos, servicos, payouts, vendas, assinaturas, planos, clientes] = await Promise.all([
+  const [barbeiros, agendamentos, servicos, payouts, vendas, produtos, assinaturas, planos, clientes] = await Promise.all([
     getBarbeiros(dono.barbeariaId),
     getAgendamentosDoMes(mesReferencia, dono.barbeariaId),
     getServicosAtivos(dono.barbeariaId),
     getPayoutsDoMes(mesReferencia, dono.barbeariaId),
     getVendas(dono.barbeariaId),
+    getProdutosAtivos(dono.barbeariaId),
     getAssinaturas(dono.barbeariaId),
     getPlanosAssinatura(dono.barbeariaId),
     getClientesComHistorico(dono.barbeariaId),
@@ -58,7 +60,7 @@ export default async function BarbeirosPage({
         >
           {barbeiros.map((barbeiro) => {
             const cortes = getCortesNoMesPorBarbeiro(agendamentos, barbeiro.id, mesReferencia)
-            const totalVendas = getVendasDoBarbeiroNoMes(vendas, barbeiro.id, mesReferencia)
+            const totalVendas = getVendasComissionaveisDoBarbeiroNoMes(vendas, produtos, barbeiro.id, mesReferencia)
             const valorAReceber = getComissaoTotalBarbeiro(
               agendamentos,
               servicos,

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CalendarPlus, ChevronRight, CreditCard, User } from 'lucide-react'
+import { CalendarPlus, ChevronRight, CreditCard, ShoppingBag, User } from 'lucide-react'
 import { Card } from '../../components/ui'
 import { CadastrarWhatsappCard } from '../../components/perfil/CadastrarWhatsappCard'
 import { AvisoReajusteBanner } from '../../components/ui/AvisoReajusteBanner'
@@ -12,6 +12,12 @@ const LINKS = [
     label: 'Agendar horário',
     descricao: 'Escolha o barbeiro, o serviço e o horário.',
     icon: CalendarPlus,
+  },
+  {
+    href: '/cliente/produtos',
+    label: 'Produtos',
+    descricao: 'Reserve pomadas, balms e cuidados pra retirar na barbearia.',
+    icon: ShoppingBag,
   },
   {
     href: '/cliente/assinar',

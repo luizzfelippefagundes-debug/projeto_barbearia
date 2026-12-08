@@ -13,6 +13,7 @@ import { getAgendamentosDoMes } from '../../../../db/queries/agendamentos'
 import { getServicosAtivos } from '../../../../db/queries/servicos'
 import { getPayoutsDoBarbeiro, getPayoutsDoMes } from '../../../../db/queries/payouts'
 import { getVendas } from '../../../../db/queries/vendas'
+import { getProdutosAtivos } from '../../../../db/queries/produtos'
 import { getAssinaturas, getPlanosAssinatura } from '../../../../db/queries/assinaturas'
 import { getClientesComHistorico } from '../../../../db/queries/clientes'
 import {
@@ -25,7 +26,7 @@ import {
   getHistoricoRecenteBarbeiro,
   getProgressoClientesPlano,
   getResumoPagamentosAvulso,
-  getVendasDoBarbeiroNoMes,
+  getVendasComissionaveisDoBarbeiroNoMes,
 } from '../../../../lib/derive'
 import { formatBRL } from '../../../../lib/format'
 import { getHojeISO, mesReferenciaDeData } from '../../../../lib/dateUtils'
@@ -54,12 +55,13 @@ export default async function MinhaComissaoPage({
   const mesAtual = mesReferenciaDeData(getHojeISO())
   const mesReferencia = mes && /^\d{4}-\d{2}$/.test(mes) && mes <= mesAtual ? mes : mesAtual
 
-  const [agendamentos, servicos, payouts, vendas, assinaturas, planos, clientes, barbeiros, historicoRepasse] =
+  const [agendamentos, servicos, payouts, vendas, produtos, assinaturas, planos, clientes, barbeiros, historicoRepasse] =
     await Promise.all([
       getAgendamentosDoMes(mesReferencia, barbeiroRow.barbeariaId),
       getServicosAtivos(barbeiroRow.barbeariaId),
       getPayoutsDoMes(mesReferencia, barbeiroRow.barbeariaId),
       getVendas(barbeiroRow.barbeariaId),
+      getProdutosAtivos(barbeiroRow.barbeariaId),
       getAssinaturas(barbeiroRow.barbeariaId),
       getPlanosAssinatura(barbeiroRow.barbeariaId),
       getClientesComHistorico(barbeiroRow.barbeariaId),
@@ -69,7 +71,7 @@ export default async function MinhaComissaoPage({
 
   const cortes = getCortesNoMesPorBarbeiro(agendamentos, barbeiro.id, mesReferencia)
   const faturamentoGerado = getFaturamentoGeradoPorBarbeiroNoMes(agendamentos, servicos, barbeiro.id, mesReferencia)
-  const totalVendas = getVendasDoBarbeiroNoMes(vendas, barbeiro.id, mesReferencia)
+  const totalVendas = getVendasComissionaveisDoBarbeiroNoMes(vendas, produtos, barbeiro.id, mesReferencia)
   const comissaoServicos = getComissaoServicosBarbeiroNoMes(
     agendamentos,
     servicos,

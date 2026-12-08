@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { Agendamento, Assinatura, Barbeiro, Cliente, PlanoAssinatura, Servico } from '../types'
+import type { Agendamento, Assinatura, Barbeiro, Cliente, PlanoAssinatura, Produto, Servico, Venda } from '../types'
 import {
   COMISSAO_AVULSO_PERCENT,
   COMISSAO_PLANO_PERCENT,
   getClientesPlanoSemVisitaNoMes,
   getComissaoServicosBarbeiroNoMes,
   getComissaoTotalBarbeiro,
+  getComissaoVendasProdutos,
   getCortesNoMesPorBarbeiro,
   getFechamentoCaixa,
   getMRR,
   getNovosAssinantesPorMes,
   getProgressoClientesPlano,
+  getVendasComissionaveisDoBarbeiroNoMes,
 } from './derive'
 
 const MES = '2026-09'
@@ -309,5 +311,25 @@ describe('getNovosAssinantesPorMes — últimos 6 meses, incluindo meses sem nen
       { mes: '2026-08', quantidade: 0 },
       { mes: '2026-09', quantidade: 1 },
     ])
+  })
+})
+
+describe('getVendasComissionaveisDoBarbeiroNoMes — 10% sobre produtos com exceções', () => {
+  const prods: Produto[] = [
+    { id: 'p1', nome: 'Pasta Matte', precoVenda: 50, estoque: 10, estoqueMinimo: 2, categoria: 'Finalização', geraComissao: true },
+    { id: 'p2', nome: 'Bálsamo Para Barbear Manteiga De Karite', precoVenda: 40, estoque: 10, estoqueMinimo: 2, categoria: 'Barba', geraComissao: false },
+    { id: 'p3', nome: 'Gel Para Barbear Extrato De Calêndula 500ml', precoVenda: 60, estoque: 10, estoqueMinimo: 2, categoria: 'Barba', geraComissao: false },
+  ]
+
+  it('ignora produtos com geraComissao=false e aplica 10% só nos demais', () => {
+    const vendasMes: Venda[] = [
+      { id: 'v1', produtoId: 'p1', barbeiroId: 'barbeiroA', quantidade: 2, data: '2026-09-10', valorTotal: 100, statusEntrega: 'entregue', criadoEm: '2026-09-10T10:00:00Z' },
+      { id: 'v2', produtoId: 'p2', barbeiroId: 'barbeiroA', quantidade: 1, data: '2026-09-10', valorTotal: 40, statusEntrega: 'entregue', criadoEm: '2026-09-10T10:00:00Z' },
+      { id: 'v3', produtoId: 'p3', barbeiroId: 'barbeiroA', quantidade: 1, data: '2026-09-11', valorTotal: 60, statusEntrega: 'pendente', criadoEm: '2026-09-11T10:00:00Z' },
+      { id: 'v4', produtoId: 'p1', barbeiroId: undefined, quantidade: 1, data: '2026-09-12', valorTotal: 50, statusEntrega: 'pendente', criadoEm: '2026-09-12T10:00:00Z' },
+    ]
+    const totalComissionavel = getVendasComissionaveisDoBarbeiroNoMes(vendasMes, prods, 'barbeiroA', MES)
+    expect(totalComissionavel).toBe(100)
+    expect(getComissaoVendasProdutos(totalComissionavel)).toBe(10)
   })
 })

@@ -218,6 +218,25 @@ export function getVendasDoBarbeiroNoMes(vendas: Venda[], barbeiroId: string, me
     .reduce((total, v) => total + v.valorTotal, 0)
 }
 
+/** Total de vendas de produtos que geram comissão (10%) pro barbeiro no mês —
+ * exclui produtos marcados com `geraComissao: false` (ex: bálsamo e gel de barbear). */
+export function getVendasComissionaveisDoBarbeiroNoMes(
+  vendas: Venda[],
+  produtos: Produto[],
+  barbeiroId: string,
+  mesReferencia: string,
+): number {
+  const semComissao = new Set(produtos.filter((p) => !p.geraComissao).map((p) => p.id))
+  return vendas
+    .filter(
+      (v) =>
+        v.barbeiroId === barbeiroId &&
+        mesReferenciaDeData(v.data) === mesReferencia &&
+        !semComissao.has(v.produtoId),
+    )
+    .reduce((total, v) => total + v.valorTotal, 0)
+}
+
 export function getComissaoVendasProdutos(totalVendas: number): number {
   return Math.round(totalVendas * (COMISSAO_VENDA_PRODUTO_PERCENT / 100) * 100) / 100
 }
